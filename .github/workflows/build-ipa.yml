@@ -1,0 +1,36 @@
+name: Build iOS & tvOS Unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: unzip -o CineBox-iOS-tvOS.zip
+
+      - name: Select Xcode & Install XcodeGen
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer || true
+          brew install xcodegen
+
+      - name: Build iOS & tvOS IPA
+        working-directory: CineBox
+        run: |
+          xcodegen generate
+          xcodebuild -project CineBox.xcodeproj -scheme CineBox_iOS -configuration Release -sdk iphoneos -derivedDataPath build_ios CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Payload && cp -r build_ios/Build/Products/Release-iphoneos/CineBox_iOS.app Payload/CineBox.app && zip -r CineBox-iOS.ipa Payload && rm -rf Payload
+          xcodebuild -project CineBox.xcodeproj -scheme CineBox_tvOS -configuration Release -sdk appletvos -derivedDataPath build_tvos CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Payload && cp -r build_tvos/Build/Products/Release-appletvos/CineBox_tvOS.app Payload/CineBox.app && zip -r CineBox-tvOS.ipa Payload && rm -rf Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CineBox-IPAs
+          path: |
+            CineBox/CineBox-iOS.ipa
+            CineBox/CineBox-tvOS.ipa
