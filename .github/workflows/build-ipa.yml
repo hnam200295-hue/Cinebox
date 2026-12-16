@@ -17,7 +17,10 @@ jobs:
       - name: Select Xcode & Install XcodeGen
         run: |
           sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer || true
-          brew install xcodegen
+          curl -L -f https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/xcodegen.zip
+          unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen_bin
+          chmod +x /tmp/xcodegen_bin/xcodegen/bin/xcodegen
+          sudo ln -sf /tmp/xcodegen_bin/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
 
       - name: Build iOS & tvOS IPA
         working-directory: CineBox
